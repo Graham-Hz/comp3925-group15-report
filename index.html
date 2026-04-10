@@ -1,0 +1,278 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Women Are More Educated Than Ever - But Are They Equally Paid?</title>
+  <meta name="description" content="COMP3925 data story project on education outcomes and gender pay inequality in Hong Kong.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <a class="brand" href="#hero">COMP3925 Group 15</a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav id="primary-nav" class="nav-links" aria-label="Main navigation">
+        <a href="#hero">Home</a>
+        <a href="#why">Why It Matters</a>
+        <a href="#sources">Data Sources</a>
+        <a href="#processing">Processing</a>
+        <a href="#findings">Findings</a>
+        <a href="#factors">Factors</a>
+        <a href="#recommendations">Recommendations</a>
+        <a href="#metrics">Metrics</a>
+        <a href="#references">References</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero" class="section hero reveal">
+      <div class="container hero-grid">
+        <div>
+          <p class="eyebrow">COMP3925 Data Analysis Studio | Hong Kong</p>
+          <h1>Women are more educated than ever - but are they equally paid?</h1>
+          <p class="lead">
+            This project investigates the relationship between education outcomes and gender pay inequality in Hong Kong.
+            Despite strong educational outcomes for women, income inequality still persists across age groups and career stages.
+          </p>
+          <a class="button" href="#findings">View Interactive Findings</a>
+        </div>
+        <aside class="hero-note card">
+          <h2>Project Scope</h2>
+          <p>
+            Data story website built from project report evidence and Power BI CSV exports, translated into interactive visuals.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="why" class="section reveal">
+      <div class="container narrow">
+        <h2>Why this topic matters</h2>
+        <p>
+          Educational achievement is often treated as a direct path to better pay and equal opportunity.
+          However, this relationship is not automatic. Even when women achieve strong outcomes in higher education,
+          pay inequality can remain due to labour market structure, career progression patterns, and social constraints.
+        </p>
+      </div>
+    </section>
+
+    <section id="sources" class="section section-alt reveal">
+      <div class="container">
+        <h2>Data Sources</h2>
+        <p class="section-intro">Multiple Hong Kong public datasets were combined and exported from Power BI as CSV for web visualization.</p>
+        <div class="grid three">
+          <article class="card">
+            <h3>Population by sex and age group</h3>
+            <p>Used for demographic context and population structure analysis.</p>
+          </article>
+          <article class="card">
+            <h3>Median monthly employment earnings by age and sex</h3>
+            <p>Used to compare male and female earnings patterns across career stages.</p>
+          </article>
+          <article class="card">
+            <h3>Graduates by programme category and sex</h3>
+            <p>Used to compare education outcomes and field-of-study distributions.</p>
+          </article>
+        </div>
+        <ul class="source-list">
+          <li><a href="https://www.censtatd.gov.hk/en/web_table.html?id=110-01001#" target="_blank" rel="noopener">C&SD Table 110-01001: Population by Sex and Age Group</a></li>
+          <li><a href="https://www.censtatd.gov.hk/en/web_table.html?id=210-06314A" target="_blank" rel="noopener">C&SD Table 210-06314A: Median monthly employment earnings by age and sex</a></li>
+          <li><a href="https://data.gov.hk/en-data/dataset/hk-ugc-ugc-student-graduates2/resource/13076f53-0c75-4b2b-a1a0-3bcbcd2170a2" target="_blank" rel="noopener">DATA.GOV.HK: Number of Graduates by Academic Programme Category and Sex</a></li>
+          <li>Power BI CSV export folder used in website: <code>data/PBI_csv/</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="processing" class="section reveal">
+      <div class="container">
+        <h2>Data Processing</h2>
+        <p class="section-intro">A simple workflow was used to prepare consistent analysis-ready data.</p>
+        <div class="grid four process-grid">
+          <article class="card process-step">
+            <span class="step-no">01</span>
+            <h3>Collect</h3>
+            <p>Gathered tables from C&SD and data.gov.hk.</p>
+          </article>
+          <article class="card process-step">
+            <span class="step-no">02</span>
+            <h3>Clean</h3>
+            <p>Standardized age groups, sex labels, and categories.</p>
+          </article>
+          <article class="card process-step">
+            <span class="step-no">03</span>
+            <h3>Model</h3>
+            <p>Built Power BI model and created derived measures such as Pay Gap %.</p>
+          </article>
+          <article class="card process-step">
+            <span class="step-no">04</span>
+            <h3>Publish</h3>
+            <p>Exported Power BI visuals to CSV and rendered interactive charts on this website.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="findings" class="section section-alt reveal">
+      <div class="container">
+        <h2>Key Visual Findings</h2>
+        <p class="section-intro">Interactive CSV Data Graphics</p>
+
+        <article class="visual-card card">
+          <h3>Graduate Headcount by Academic Programme Category and Sex</h3>
+          <div class="chart-toolbar">
+            <label for="grad-sort">Sort categories</label>
+            <select id="grad-sort">
+              <option value="total-desc">By total graduates (high to low)</option>
+              <option value="female-adv">By female minus male difference</option>
+              <option value="alpha">Alphabetical</option>
+            </select>
+          </div>
+          <div class="chart-wrap"><canvas id="graduateChart"></canvas></div>
+          <p class="chart-note">
+            Women graduate in higher numbers in Education, Social Sciences, and Arts, while men dominate Engineering, Technology, and parts of Science.
+          </p>
+          <p class="chart-status" id="graduate-status" hidden></p>
+        </article>
+
+        <article class="visual-card card">
+          <h3>Median Income by Age Group and Sex</h3>
+          <div class="chart-toolbar">
+            <label class="checkbox-wrap" for="income-show-ratio">
+              <input type="checkbox" id="income-show-ratio" checked>
+              Show female-to-male pay ratio line (%)
+            </label>
+          </div>
+          <div class="chart-wrap"><canvas id="incomeChart"></canvas></div>
+          <p class="chart-note">
+            Men earn more across all age groups, and the gap is more visible in mid-career and later-career stages.
+          </p>
+          <p class="chart-status" id="income-status" hidden></p>
+        </article>
+
+        <article class="visual-card card">
+          <h3>Pay Gap % by Age Group and Year</h3>
+          <div class="chart-toolbar">
+            <label for="paygap-year">Select year</label>
+            <select id="paygap-year"></select>
+          </div>
+          <div class="chart-grid">
+            <div class="chart-wrap short"><canvas id="payGapByAgeChart"></canvas></div>
+            <div class="chart-wrap short"><canvas id="payGapTrendChart"></canvas></div>
+          </div>
+          <p class="chart-note">
+            The pay gap is generally smallest in early career and wider in mid-career and later-career groups.
+          </p>
+          <p class="chart-status" id="paygap-status" hidden></p>
+        </article>
+
+        <article class="visual-card card">
+          <h3>Population Structure / Population Pyramid</h3>
+          <div class="chart-toolbar">
+            <label for="pyramid-mode">Display mode</label>
+            <select id="pyramid-mode">
+              <option value="absolute">Population (thousands)</option>
+              <option value="share">Share within each sex (%)</option>
+            </select>
+          </div>
+          <div class="chart-wrap tall"><canvas id="pyramidChart"></canvas></div>
+          <p class="chart-note">
+            Population structure helps interpret age-based earnings patterns and labour market composition.
+          </p>
+          <p class="chart-status" id="pyramid-status" hidden></p>
+        </article>
+      </div>
+    </section>
+
+    <section id="factors" class="section reveal">
+      <div class="container">
+        <h2>Factors behind the gap</h2>
+        <div class="grid three">
+          <article class="card"><h3>Field-of-study differences</h3><p>Women and men are concentrated in different disciplines with different pay outcomes.</p></article>
+          <article class="card"><h3>Occupational segregation</h3><p>Industry and role distribution can reproduce earnings inequality even with similar qualifications.</p></article>
+          <article class="card"><h3>Promotion pace</h3><p>Slower progression into senior roles can reduce long-term income growth for women.</p></article>
+          <article class="card"><h3>Caregiving interruptions</h3><p>Career breaks and reduced working continuity can widen wage differences over time.</p></article>
+          <article class="card"><h3>Leadership access barriers</h3><p>Limited access to decision-making roles affects compensation and advancement trajectories.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="recommendations" class="section section-alt reveal">
+      <div class="container">
+        <h2>Opportunities for development</h2>
+        <div class="grid two">
+          <article class="card">
+            <h3>Policy and workplace actions</h3>
+            <ul>
+              <li>Strengthen pay transparency and equal-pay audits.</li>
+              <li>Adopt clearer salary bands and regular review mechanisms.</li>
+              <li>Improve accountability for fair promotion and progression.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Talent pipeline and retention</h3>
+            <ul>
+              <li>Encourage women's participation in higher-paying fields.</li>
+              <li>Expand scholarships, internships, and retraining pathways.</li>
+              <li>Support leadership development, childcare, flexible work, and return-to-work pathways.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="metrics" class="section reveal">
+      <div class="container narrow">
+        <h2>New Measurement Metrics</h2>
+        <p class="section-intro">Suggested indicators to track whether progress is sustained.</p>
+        <div class="card">
+          <ul class="metrics-list">
+            <li>Pay ratio by age group</li>
+            <li>Promotion rate by gender</li>
+            <li>Women's representation in high-paying industries</li>
+            <li>Retention rate by gender and career stage</li>
+            <li>Leadership representation</li>
+            <li>Starting salary gap</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="conclusion" class="section section-alt reveal">
+      <div class="container narrow">
+        <h2>Conclusion</h2>
+        <p>
+          Women in Hong Kong have made strong gains in education, but equal educational attainment does not yet produce equal income outcomes.
+          Closing the gap requires coordinated action in pay policy, career pathways, and leadership opportunities.
+        </p>
+      </div>
+    </section>
+
+    <section id="references" class="section reveal">
+      <div class="container">
+        <h2>References / Credits</h2>
+        <ul class="source-list">
+          <li>Hong Kong Census and Statistics Department datasets (population and earnings tables).</li>
+          <li>DATA.GOV.HK graduate dataset by programme category and sex.</li>
+          <li>Power BI report and CSV exports in <code>data/PBI_csv/</code>.</li>
+          <li>Interactive charts implemented in Chart.js for this project website.</li>
+          <li>[Placeholder] Add your final website deployment link here before submission.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>COMP3925 Data Story Project | Group 15 | <span id="current-year"></span></p>
+    </div>
+  </footer>
+</body>
+</html>
