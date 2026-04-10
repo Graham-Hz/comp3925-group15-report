@@ -61,6 +61,7 @@
           However, this relationship is not automatic. Even when women achieve strong outcomes in higher education,
           pay inequality can remain due to labour market structure, career progression patterns, and social constraints.
         </p>
+        <p>This analysis focuses on Hong Kong data from 2020 to 2024.</p>
       </div>
     </section>
 
@@ -82,11 +83,12 @@
             <p>Used to compare education outcomes and field-of-study distributions.</p>
           </article>
         </div>
+        <p></p>
+        <h3>Data come from:</h3>
         <ul class="source-list">
           <li><a href="https://www.censtatd.gov.hk/en/web_table.html?id=110-01001#" target="_blank" rel="noopener">C&SD Table 110-01001: Population by Sex and Age Group</a></li>
           <li><a href="https://www.censtatd.gov.hk/en/web_table.html?id=210-06314A" target="_blank" rel="noopener">C&SD Table 210-06314A: Median monthly employment earnings by age and sex</a></li>
           <li><a href="https://data.gov.hk/en-data/dataset/hk-ugc-ugc-student-graduates2/resource/13076f53-0c75-4b2b-a1a0-3bcbcd2170a2" target="_blank" rel="noopener">DATA.GOV.HK: Number of Graduates by Academic Programme Category and Sex</a></li>
-          <li>Power BI CSV export folder used in website: <code>data/PBI_csv/</code></li>
         </ul>
       </div>
     </section>
@@ -95,6 +97,7 @@
       <div class="container">
         <h2>Data Processing</h2>
         <p class="section-intro">A simple workflow was used to prepare consistent analysis-ready data.</p>
+        <p class="section-intro">The Power BI model uses many-to-one relationships to connect demographic, income, and graduate datasets.</p>
         <div class="grid four process-grid">
           <article class="card process-step">
             <span class="step-no">01</span>
@@ -170,6 +173,7 @@
           <p class="chart-note">
             The pay gap is generally smallest in early career and wider in mid-career and later-career groups.
           </p>
+          <p class="chart-note">Across age groups, men consistently report higher median income, with wider differences in mid-career stages.</p>
           <p class="chart-status" id="paygap-status" hidden></p>
         </article>
 
@@ -240,6 +244,7 @@
             <li>Retention rate by gender and career stage</li>
             <li>Leadership representation</li>
             <li>Starting salary gap</li>
+            <li>Job title distribution by gender (especially managerial/senior roles)</li>
           </ul>
         </div>
       </div>
@@ -252,19 +257,6 @@
           Women in Hong Kong have made strong gains in education, but equal educational attainment does not yet produce equal income outcomes.
           Closing the gap requires coordinated action in pay policy, career pathways, and leadership opportunities.
         </p>
-      </div>
-    </section>
-
-    <section id="references" class="section reveal">
-      <div class="container">
-        <h2>References / Credits</h2>
-        <ul class="source-list">
-          <li>Hong Kong Census and Statistics Department datasets (population and earnings tables).</li>
-          <li>DATA.GOV.HK graduate dataset by programme category and sex.</li>
-          <li>Power BI report and CSV exports in <code>data/PBI_csv/</code>.</li>
-          <li>Interactive charts implemented in Chart.js for this project website.</li>
-          <li>[Placeholder] Add your final website deployment link here before submission.</li>
-        </ul>
       </div>
     </section>
   </main>
