@@ -131,6 +131,8 @@
         <article class="visual-card card">
           <h3>Graduate Headcount by Academic Programme Category and Sex</h3>
           <div class="chart-toolbar">
+            <label for="grad-year">Select year</label>
+            <select id="grad-year"></select>
             <label for="grad-sort">Sort categories</label>
             <select id="grad-sort">
               <option value="total-desc">By total graduates (high to low)</option>
@@ -138,6 +140,7 @@
               <option value="alpha">Alphabetical</option>
             </select>
           </div>
+          <p class="chart-filter-note" id="grad-year-note"></p>
           <div class="chart-wrap"><canvas id="graduateChart"></canvas></div>
           <p class="chart-note">
             Women graduate in higher numbers in Education, Social Sciences, and Arts, while men dominate Engineering, Technology, and parts of Science.
@@ -148,11 +151,14 @@
         <article class="visual-card card">
           <h3>Median Income by Age Group and Sex</h3>
           <div class="chart-toolbar">
+            <label for="income-year">Select year</label>
+            <select id="income-year"></select>
             <label class="checkbox-wrap" for="income-show-ratio">
               <input type="checkbox" id="income-show-ratio" checked>
               Show female-to-male pay ratio line (%)
             </label>
           </div>
+          <p class="chart-filter-note" id="income-year-note"></p>
           <div class="chart-wrap"><canvas id="incomeChart"></canvas></div>
           <p class="chart-note">
             Men earn more across all age groups, and the gap is more visible in mid-career and later-career stages.
@@ -180,12 +186,15 @@
         <article class="visual-card card">
           <h3>Population Structure / Population Pyramid</h3>
           <div class="chart-toolbar">
+            <label for="pyramid-year">Select year</label>
+            <select id="pyramid-year"></select>
             <label for="pyramid-mode">Display mode</label>
             <select id="pyramid-mode">
               <option value="absolute">Population (thousands)</option>
               <option value="share">Share within each sex (%)</option>
             </select>
           </div>
+          <p class="chart-filter-note" id="pyramid-year-note"></p>
           <div class="chart-wrap tall"><canvas id="pyramidChart"></canvas></div>
           <p class="chart-note">
             Population structure helps interpret age-based earnings patterns and labour market composition.
