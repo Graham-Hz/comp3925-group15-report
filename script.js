@@ -106,7 +106,8 @@
       income: "data/PBI_csv/Median Income by Age Group and Sex.csv",
       payGapYearAge: "data/PBI_csv/Pay Gap % 依據 Year 與 AgeGroup.csv",
       payGapYear: "data/PBI_csv/Pay Gap % 依據 Year.csv",
-      pyramid: "data/PBI_csv/Population (thousands) 的總和 依據 Age groups 與 Sex.csv"
+      pyramid: "data/PBI_csv/Population (thousands) 的總和 依據 Age groups 與 Sex.csv",
+      populationYear: "data/PBI_csv/Female Population 的總和, Population 的總和 與 Male Population 的總和 依據 Year.csv"
     };
 
     const loaded = {};
@@ -116,18 +117,23 @@
     loaded.payGapYearAge = await tryLoadCsv(paths.payGapYearAge, "paygap-status", tips);
     loaded.payGapYear = await tryLoadCsv(paths.payGapYear, "paygap-status", tips);
     loaded.pyramid = await tryLoadCsv(paths.pyramid, "pyramid-status", tips);
+    loaded.populationYear = await tryLoadCsv(paths.populationYear, "", tips);
 
-    if (loaded.graduates) buildGraduateChart(loaded.graduates);
-    if (loaded.income) buildIncomeChart(loaded.income);
+    const sharedYears = getSharedYears(loaded.payGapYear, loaded.populationYear);
+
+    if (loaded.graduates) buildGraduateChart(loaded.graduates, sharedYears);
+    if (loaded.income) buildIncomeChart(loaded.income, sharedYears);
     if (loaded.payGapYearAge && loaded.payGapYear) buildPayGapCharts(loaded.payGapYearAge, loaded.payGapYear);
-    if (loaded.pyramid) buildPopulationPyramidChart(loaded.pyramid);
+    if (loaded.pyramid) buildPopulationPyramidChart(loaded.pyramid, sharedYears);
   }
 
   async function tryLoadCsv(path, statusId, tips) {
     try {
       return await loadCsv(path);
     } catch (error) {
-      setStatus(statusId, "Unable to load CSV: " + path + "." + tips);
+      if (statusId) {
+        setStatus(statusId, "Unable to load CSV: " + path + "." + tips);
+      }
       return null;
     }
   }
@@ -195,46 +201,32 @@
     return row;
   }
 
-  function buildGraduateChart(rows) {
-    const select = document.getElementById("grad-sort");
-    if (!select) return;
+  function buildGraduateChart(rows, years) {
+    const sortSelect = document.getElementById("grad-sort");
+    const yearSelect = document.getElementById("grad-year");
+    const note = document.getElementById("grad-year-note");
+    if (!sortSelect || !yearSelect) return;
 
-    const summary = new Map();
-
-    rows.forEach(function (row) {
-      const category = row["Broad Academic Programme Category"];
-      const sex = row["Sex"];
-      const value = toNumber(row["Total Graduates"] || row["Number of Graduates (Headcount) 的總和"]);
-
-      if (!category || !sex || value === null) return;
-      if (!summary.has(category)) summary.set(category, { Female: 0, Male: 0 });
-      summary.get(category)[sex] = value;
-    });
-
-    function orderCategories(mode) {
-      const categories = Array.from(summary.keys());
-
-      if (mode === "alpha") {
-        return categories.sort();
-      }
-
-      if (mode === "female-adv") {
-        return categories.sort(function (a, b) {
-          const diffA = summary.get(a).Female - summary.get(a).Male;
-          const diffB = summary.get(b).Female - summary.get(b).Male;
-          return diffB - diffA;
-        });
-      }
-
-      return categories.sort(function (a, b) {
-        const totalA = summary.get(a).Female + summary.get(a).Male;
-        const totalB = summary.get(b).Female + summary.get(b).Male;
-        return totalB - totalA;
-      });
-    }
+    populateYearSelect(yearSelect, years);
+    const hasYear = hasYearColumn(rows);
+    setYearFilterNote(note, hasYear);
 
     function render() {
-      const categories = orderCategories(select.value);
+      const selectedYear = toNumber(yearSelect.value);
+      const workingRows = filterRowsByYear(rows, hasYear, selectedYear);
+
+      const summary = new Map();
+      workingRows.forEach(function (row) {
+        const category = row["Broad Academic Programme Category"];
+        const sex = row["Sex"];
+        const value = toNumber(row["Total Graduates"] || row["Number of Graduates (Headcount) 的總和"]);
+
+        if (!category || !sex || value === null) return;
+        if (!summary.has(category)) summary.set(category, { Female: 0, Male: 0 });
+        summary.get(category)[sex] = value;
+      });
+
+      const categories = orderCategories(Array.from(summary.keys()), summary, sortSelect.value);
       const female = categories.map(function (cat) {
         return summary.get(cat).Female;
       });
@@ -268,9 +260,13 @@
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
+          interaction: { mode: "nearest", axis: "y", intersect: false },
           plugins: {
             legend: { position: "top" },
+            title: {
+              display: true,
+              text: hasYear ? "Year: " + selectedYear : "Year selector enabled (current export is all-year aggregate)"
+            },
             tooltip: {
               callbacks: {
                 label: function (context) {
@@ -292,113 +288,153 @@
       });
     }
 
-    select.addEventListener("change", render);
+    sortSelect.onchange = render;
+    yearSelect.onchange = render;
     render();
   }
 
-  function buildIncomeChart(rows) {
+  function orderCategories(categories, summary, mode) {
+    if (mode === "alpha") {
+      return categories.sort();
+    }
+
+    if (mode === "female-adv") {
+      return categories.sort(function (a, b) {
+        const diffA = summary.get(a).Female - summary.get(a).Male;
+        const diffB = summary.get(b).Female - summary.get(b).Male;
+        return diffB - diffA;
+      });
+    }
+
+    return categories.sort(function (a, b) {
+      const totalA = summary.get(a).Female + summary.get(a).Male;
+      const totalB = summary.get(b).Female + summary.get(b).Male;
+      return totalB - totalA;
+    });
+  }
+
+  function buildIncomeChart(rows, years) {
     const checkbox = document.getElementById("income-show-ratio");
-    if (!checkbox) return;
+    const yearSelect = document.getElementById("income-year");
+    const note = document.getElementById("income-year-note");
+    if (!checkbox || !yearSelect) return;
 
-    const incomeMap = new Map();
-    AGE_ORDER.forEach(function (age) {
-      incomeMap.set(age, { Female: null, Male: null });
-    });
+    populateYearSelect(yearSelect, years);
+    const hasYear = hasYearColumn(rows);
+    setYearFilterNote(note, hasYear);
 
-    rows.forEach(function (row) {
-      const age = row["AgeGroup"];
-      const sex = row["Sex"];
-      const value = toNumber(row["Median Income 的總和"]);
-      if (!incomeMap.has(age) || value === null) return;
-      incomeMap.get(age)[sex] = value;
-    });
+    function render() {
+      const selectedYear = toNumber(yearSelect.value);
+      const workingRows = filterRowsByYear(rows, hasYear, selectedYear);
 
-    const maleIncome = AGE_ORDER.map(function (age) {
-      return incomeMap.get(age).Male;
-    });
-    const femaleIncome = AGE_ORDER.map(function (age) {
-      return incomeMap.get(age).Female;
-    });
-    const ratioData = AGE_ORDER.map(function (age) {
-      const group = incomeMap.get(age);
-      if (!group || !group.Male || !group.Female) return null;
-      return (group.Female / group.Male) * 100;
-    });
+      const incomeMap = new Map();
+      AGE_ORDER.forEach(function (age) {
+        incomeMap.set(age, { Female: null, Male: null });
+      });
 
-    destroyChart("income");
-    charts.income = new Chart(document.getElementById("incomeChart"), {
-      data: {
-        labels: AGE_ORDER,
-        datasets: [
-          {
-            type: "bar",
-            label: "Male median income",
-            data: maleIncome,
-            backgroundColor: "rgba(29, 53, 87, 0.8)",
-            borderColor: "rgba(29, 53, 87, 1)",
-            borderWidth: 1,
-            yAxisID: "y"
-          },
-          {
-            type: "bar",
-            label: "Female median income",
-            data: femaleIncome,
-            backgroundColor: "rgba(42, 157, 143, 0.8)",
-            borderColor: "rgba(42, 157, 143, 1)",
-            borderWidth: 1,
-            yAxisID: "y"
-          },
-          {
-            type: "line",
-            label: "Female/Male ratio (%)",
-            data: ratioData,
-            yAxisID: "y1",
-            borderColor: "rgba(230, 126, 34, 1)",
-            backgroundColor: "rgba(230, 126, 34, 0.2)",
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            tension: 0.25,
-            hidden: !checkbox.checked
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { position: "top" },
-          tooltip: {
-            callbacks: {
-              label: function (context) {
-                if (context.dataset.yAxisID === "y1") {
-                  return context.dataset.label + ": " + formatOne.format(context.parsed.y) + "%";
+      workingRows.forEach(function (row) {
+        const age = row["AgeGroup"];
+        const sex = row["Sex"];
+        const value = toNumber(getValue(row, ["MedianIncome", "Median Income 的總和", "Median Income ???"]));
+        if (!incomeMap.has(age) || value === null) return;
+        incomeMap.get(age)[sex] = value;
+      });
+
+      const maleIncome = AGE_ORDER.map(function (age) {
+        return incomeMap.get(age).Male;
+      });
+      const femaleIncome = AGE_ORDER.map(function (age) {
+        return incomeMap.get(age).Female;
+      });
+      const ratioData = AGE_ORDER.map(function (age) {
+        const group = incomeMap.get(age);
+        if (!group || !group.Male || !group.Female) return null;
+        return (group.Female / group.Male) * 100;
+      });
+
+      destroyChart("income");
+      charts.income = new Chart(document.getElementById("incomeChart"), {
+        data: {
+          labels: AGE_ORDER,
+          datasets: [
+            {
+              type: "bar",
+              label: "Male median income",
+              data: maleIncome,
+              backgroundColor: "rgba(29, 53, 87, 0.8)",
+              borderColor: "rgba(29, 53, 87, 1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "Female median income",
+              data: femaleIncome,
+              backgroundColor: "rgba(42, 157, 143, 0.8)",
+              borderColor: "rgba(42, 157, 143, 1)",
+              borderWidth: 1,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "Female/Male ratio (%)",
+              data: ratioData,
+              yAxisID: "y1",
+              borderColor: "rgba(230, 126, 34, 1)",
+              backgroundColor: "rgba(230, 126, 34, 0.2)",
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              tension: 0.25,
+              hidden: !checkbox.checked
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top" },
+            title: {
+              display: true,
+              text: hasYear ? "Year: " + selectedYear : "Year selector enabled (current export is all-year aggregate)"
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  if (context.dataset.yAxisID === "y1") {
+                    return context.dataset.label + ": " + formatOne.format(context.parsed.y) + "%";
+                  }
+                  return context.dataset.label + ": HK$ " + formatInt.format(context.parsed.y);
                 }
-                return context.dataset.label + ": HK$ " + formatInt.format(context.parsed.y);
               }
             }
-          }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            title: { display: true, text: "Median income (HK$)" }
           },
-          y1: {
-            position: "right",
-            min: 65,
-            max: 105,
-            grid: { drawOnChartArea: false },
-            title: { display: true, text: "Female/Male ratio (%)" }
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Median income (HK$)" }
+            },
+            y1: {
+              position: "right",
+              min: 65,
+              max: 105,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Female/Male ratio (%)" }
+            }
           }
         }
-      }
-    });
+      });
+    }
 
-    checkbox.addEventListener("change", function () {
+    checkbox.onchange = function () {
+      if (!charts.income) return;
       charts.income.data.datasets[2].hidden = !checkbox.checked;
       charts.income.update();
-    });
+    };
+
+    yearSelect.onchange = render;
+    render();
   }
 
   function buildPayGapCharts(yearAgeRows, yearRows) {
@@ -496,14 +532,7 @@
       });
     });
 
-    const palette = [
-      "#2a9d8f",
-      "#e76f51",
-      "#264653",
-      "#f4a261",
-      "#457b9d",
-      "#8d99ae"
-    ];
+    const palette = ["#2a9d8f", "#e76f51", "#264653", "#f4a261", "#457b9d", "#8d99ae"];
 
     const trendDatasets = ageGroups.map(function (age, idx) {
       return {
@@ -572,80 +601,51 @@
     });
   }
 
-  function buildPopulationPyramidChart(rows) {
+  function buildPopulationPyramidChart(rows, years) {
     const modeSelect = document.getElementById("pyramid-mode");
-    if (!modeSelect) return;
+    const yearSelect = document.getElementById("pyramid-year");
+    const note = document.getElementById("pyramid-year-note");
+    if (!modeSelect || !yearSelect) return;
 
-    const groupMap = new Map();
-
-    rows.forEach(function (row) {
-      const age = row["Age groups"];
-      const sex = row["Sex"];
-      const value = toNumber(row["Population (thousands) 的總和"]);
-
-      if (!age || !sex || value === null) return;
-      if (!groupMap.has(age)) groupMap.set(age, { Male: 0, Female: 0 });
-      groupMap.get(age)[sex] = value;
-    });
-
-    const labels = Array.from(groupMap.keys()).sort(function (a, b) {
-      return ageStartValue(a) - ageStartValue(b);
-    });
-
-    const maleRaw = labels.map(function (label) {
-      return groupMap.get(label).Male;
-    });
-    const femaleRaw = labels.map(function (label) {
-      return groupMap.get(label).Female;
-    });
-
-    const totalMale = maleRaw.reduce(function (sum, value) {
-      return sum + value;
-    }, 0);
-    const totalFemale = femaleRaw.reduce(function (sum, value) {
-      return sum + value;
-    }, 0);
-
-    function valuesByMode(mode) {
-      if (mode === "share") {
-        return {
-          male: maleRaw.map(function (value) {
-            return -((value / totalMale) * 100);
-          }),
-          female: femaleRaw.map(function (value) {
-            return (value / totalFemale) * 100;
-          }),
-          xTitle: "Share within each sex (%)",
-          format: function (value) {
-            return formatOne.format(value) + "%";
-          },
-          min: -10,
-          max: 10
-        };
-      }
-
-      const maxValue = Math.max.apply(
-        null,
-        maleRaw.concat(femaleRaw)
-      );
-
-      return {
-        male: maleRaw.map(function (value) {
-          return -value;
-        }),
-        female: femaleRaw,
-        xTitle: "Population (thousands)",
-        format: function (value) {
-          return formatOne.format(value) + "k";
-        },
-        min: -Math.ceil(maxValue / 100) * 100,
-        max: Math.ceil(maxValue / 100) * 100
-      };
-    }
+    populateYearSelect(yearSelect, years);
+    const hasYear = hasYearColumn(rows);
+    setYearFilterNote(note, hasYear);
 
     function render() {
+      const selectedYear = toNumber(yearSelect.value);
+      const workingRows = filterRowsByYear(rows, hasYear, selectedYear);
+
+      const groupMap = new Map();
+      workingRows.forEach(function (row) {
+        const age = row["Age groups"];
+        const sex = row["Sex"];
+        const value = toNumber(getValue(row, ["PopulationThousands", "Population (thousands) 的總和", "Population (thousands) ???"]));
+
+        if (!age || !sex || value === null) return;
+        if (!groupMap.has(age)) groupMap.set(age, { Male: 0, Female: 0 });
+        groupMap.get(age)[sex] = value;
+      });
+
+      const labels = Array.from(groupMap.keys()).sort(function (a, b) {
+        return ageStartValue(a) - ageStartValue(b);
+      });
+
+      const maleRaw = labels.map(function (label) {
+        return groupMap.get(label).Male;
+      });
+      const femaleRaw = labels.map(function (label) {
+        return groupMap.get(label).Female;
+      });
+
+      const totalMale = maleRaw.reduce(function (sum, value) {
+        return sum + value;
+      }, 0);
+      const totalFemale = femaleRaw.reduce(function (sum, value) {
+        return sum + value;
+      }, 0);
+
       const mode = modeSelect.value;
-      const config = valuesByMode(mode);
+      const config = valuesByMode(mode, maleRaw, femaleRaw, totalMale, totalFemale);
 
       destroyChart("pyramid");
       charts.pyramid = new Chart(document.getElementById("pyramidChart"), {
@@ -675,9 +675,13 @@
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
+          interaction: { mode: "nearest", axis: "y", intersect: false },
           plugins: {
             legend: { position: "top" },
+            title: {
+              display: true,
+              text: hasYear ? "Year: " + selectedYear : "Year selector enabled (current export is all-year aggregate)"
+            },
             tooltip: {
               callbacks: {
                 label: function (context) {
@@ -717,8 +721,119 @@
       });
     }
 
-    modeSelect.addEventListener("change", render);
+    modeSelect.onchange = render;
+    yearSelect.onchange = render;
     render();
+  }
+
+  function valuesByMode(mode, maleRaw, femaleRaw, totalMale, totalFemale) {
+    if (mode === "share") {
+      return {
+        male: maleRaw.map(function (value) {
+          return -((value / totalMale) * 100);
+        }),
+        female: femaleRaw.map(function (value) {
+          return (value / totalFemale) * 100;
+        }),
+        xTitle: "Share within each sex (%)",
+        format: function (value) {
+          return formatOne.format(value) + "%";
+        },
+        min: -10,
+        max: 10
+      };
+    }
+
+    const maxValue = Math.max.apply(null, maleRaw.concat(femaleRaw));
+    return {
+      male: maleRaw.map(function (value) {
+        return -value;
+      }),
+      female: femaleRaw,
+      xTitle: "Population (thousands)",
+      format: function (value) {
+        return formatOne.format(value) + "k";
+      },
+      min: -Math.ceil(maxValue / 100) * 100,
+      max: Math.ceil(maxValue / 100) * 100
+    };
+  }
+
+  function getSharedYears(payGapYearRows, populationYearRows) {
+    const pool = [];
+
+    if (Array.isArray(payGapYearRows)) {
+      payGapYearRows.forEach(function (row) {
+        const year = toNumber(row["Year"]);
+        if (year !== null) pool.push(year);
+      });
+    }
+
+    if (Array.isArray(populationYearRows)) {
+      populationYearRows.forEach(function (row) {
+        const year = toNumber(row["Year"]);
+        if (year !== null) pool.push(year);
+      });
+    }
+
+    const dedup = Array.from(new Set(pool)).sort(function (a, b) {
+      return a - b;
+    });
+
+    return dedup;
+  }
+
+  function populateYearSelect(select, years) {
+    if (!select) return;
+
+    const previous = select.value;
+    select.innerHTML = "";
+
+    if (!Array.isArray(years) || years.length === 0) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "N/A";
+      select.appendChild(option);
+      select.disabled = true;
+      return;
+    }
+
+    years.forEach(function (year) {
+      const option = document.createElement("option");
+      option.value = String(year);
+      option.textContent = String(year);
+      select.appendChild(option);
+    });
+
+    select.disabled = false;
+
+    if (previous && years.includes(Number(previous))) {
+      select.value = previous;
+    } else {
+      select.value = String(years[years.length - 1]);
+    }
+  }
+
+  function hasYearColumn(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+    return Object.prototype.hasOwnProperty.call(rows[0], "Year");
+  }
+
+  function filterRowsByYear(rows, hasYear, selectedYear) {
+    if (!hasYear) return rows;
+    return rows.filter(function (row) {
+      return toNumber(row["Year"]) === selectedYear;
+    });
+  }
+
+  function setYearFilterNote(noteEl, hasYear) {
+    if (!noteEl) return;
+    if (hasYear) {
+      noteEl.textContent = "";
+      return;
+    }
+
+    noteEl.textContent = "Year selector is added for consistency. Current CSV export for this visual has no Year column, so the chart shows all-year aggregate values.";
   }
 
   function toNumber(value) {
@@ -727,9 +842,18 @@
     return Number.isFinite(num) ? num : null;
   }
 
+  function getValue(row, keys) {
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      if (Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined && row[key] !== null && row[key] !== "") {
+        return row[key];
+      }
+    }
+    return "";
+  }
+
   function ageStartValue(label) {
     if (!label) return 999;
-    if (label.indexOf("≥") !== -1) return 85;
     const match = label.match(/\d+/);
     return match ? Number(match[0]) : 999;
   }
