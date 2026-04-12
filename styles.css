@@ -150,10 +150,8 @@ code {
 }
 
 .hero-grid {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 1.4rem;
-  align-items: start;
+  max-width: 860px;
+  margin: 0 auto;
 }
 
 .hero .lead {
@@ -190,10 +188,6 @@ code {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 1.2rem;
-}
-
-.hero-note {
-  border-top: 4px solid var(--accent);
 }
 
 .section-intro {
@@ -301,6 +295,12 @@ code {
   margin: 0.9rem 0 0;
 }
 
+.chart-filter-note {
+  margin: 0 0 0.65rem;
+  font-size: 0.9rem;
+  color: #5f6f80;
+}
+
 .chart-status {
   margin-top: 0.75rem;
   padding: 0.55rem 0.7rem;
@@ -336,7 +336,6 @@ code {
 }
 
 @media (max-width: 1020px) {
-  .hero-grid,
   .grid.four,
   .grid.three,
   .grid.two,
@@ -362,7 +361,6 @@ code {
     padding-top: 4.8rem;
   }
 
-  .hero-grid,
   .grid.four,
   .grid.three,
   .grid.two,
